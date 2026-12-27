@@ -1,0 +1,1178 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Nómina Colombia</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* Concepto: libro de nómina. Pestañas arriba, formulario a la izquierda, colilla en vivo a la derecha (sticky). Cifras en mono tabular. */
+:root{
+  --bg:#F2F5F4; --surface:#FFFFFF; --surface2:#E9EFED; --ink:#14211F; --muted:#586966; --line:#D3DCD9;
+  --accent:#0B5D52; --accent-ink:#FFFFFF; --mark:#F2B705;
+  --pos:#1B7F4B; --neg:#B3261E; --warn:#8A5A00; --warn-bg:#FBF1D6;
+  --c1:#0B5D52; --c2:#E0A800; --c3:#3E6FB0; --c4:#8A9A96;
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D1513; --surface:#15201E; --surface2:#1D2B28; --ink:#E7EEEC; --muted:#92A4A0; --line:#2B3B38;
+  --accent:#3FC1A8; --accent-ink:#06201B; --mark:#F2C230;
+  --pos:#5CCB8B; --neg:#F0827A; --warn:#F0C25A; --warn-bg:#2E2610;
+  --c1:#3FC1A8; --c2:#F2C230; --c3:#7FA8E0; --c4:#6F807C; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D1513; --surface:#15201E; --surface2:#1D2B28; --ink:#E7EEEC; --muted:#92A4A0; --line:#2B3B38;
+  --accent:#3FC1A8; --accent-ink:#06201B; --mark:#F2C230;
+  --pos:#5CCB8B; --neg:#F0827A; --warn:#F0C25A; --warn-bg:#2E2610;
+  --c1:#3FC1A8; --c2:#F2C230; --c3:#7FA8E0; --c4:#6F807C; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-block:20px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;line-height:1.15}
+h1{font-size:1.65rem;font-weight:700}
+h2{font-size:1.2rem;font-weight:700}
+h3{font-size:.78rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-family:var(--f-body)}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+header.top p{margin:4px 0 0;color:var(--muted);font-size:.9rem}
+.badge{font-family:var(--f-mono);font-size:.76rem;border:1px solid var(--line);background:var(--surface);padding:5px 10px;border-radius:6px;color:var(--muted)}
+.badge b{color:var(--ink);font-weight:500}
+nav.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav.tabs button{appearance:none;border:0;background:none;font:inherit;font-weight:500;color:var(--muted);padding:10px 16px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--mark)}
+nav.tabs button:hover{color:var(--ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.layout{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,400px);align-items:start}.sticky{position:sticky;top:16px}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.sec{padding:20px;display:flex;flex-direction:column;gap:14px}
+.sec+.sec{border-top:1px solid var(--line)}
+.grid{display:grid;gap:12px 14px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label,.lbl{font-size:.82rem;font-weight:500}
+.field small{color:var(--muted);font-size:.76rem}
+input[type=text],input[type=number],input[type=month],input[type=date],select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:38px}
+input.m,input[type=number]{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+input:focus,select:focus{border-color:var(--accent)}
+.chk{display:flex;align-items:flex-start;gap:8px;font-size:.88rem}
+.chk input{margin-top:4px;accent-color:var(--accent)}
+.btn{appearance:none;font:inherit;font-weight:600;border-radius:7px;padding:9px 16px;min-height:40px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.sm{padding:5px 10px;min-height:32px;font-size:.82rem;font-weight:500}
+.btn.danger{color:var(--neg)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.note{background:var(--warn-bg);color:var(--warn);border-radius:7px;padding:9px 12px;font-size:.84rem}
+.note.info{background:var(--surface2);color:var(--muted)}
+/* colilla */
+.slip{padding:20px;display:flex;flex-direction:column;gap:12px}
+.slip .who{display:flex;flex-direction:column;gap:2px}
+.slip .who b{font-family:var(--f-display);font-size:1.1rem}
+.slip .who span{color:var(--muted);font-size:.84rem}
+.lines{display:flex;flex-direction:column}
+.ln{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:.88rem;border-bottom:1px dashed var(--line)}
+.ln span:first-child{min-width:0}
+.ln em{font-style:normal;color:var(--muted);font-size:.78rem;display:block}
+.ln .num{white-space:nowrap}
+.ln.tot{font-weight:600;border-bottom:1px solid var(--ink);padding-top:6px}
+.neto{background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:14px 16px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.neto span{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+.neto .num{font-size:1.65rem;font-weight:500}
+details.more{border-top:1px solid var(--line);padding-top:10px}
+details.more summary{cursor:pointer;font-weight:600;font-size:.88rem}
+details.more .lines{margin-top:8px}
+.neg{color:var(--neg)}
+/* panel */
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.kpi{padding:16px;display:flex;flex-direction:column;gap:6px}
+.kpi .v{font-family:var(--f-mono);font-size:1.45rem;font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi.hl{border-top:3px solid var(--mark)}
+.chartbox{padding:20px;display:flex;flex-direction:column;gap:12px}
+.chartbox svg{width:100%;height:auto;display:block}
+.ax{fill:var(--muted);font-family:var(--f-mono);font-size:11px}
+.gl{stroke:var(--line);stroke-width:1}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.84rem}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.stack{display:flex;height:22px;border-radius:5px;overflow:hidden;background:var(--surface2)}
+.stack div{min-width:2px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th{font-size:.74rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.r,th.r{text-align:right}
+td.r{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tfoot td{font-weight:600;border-top:2px solid var(--ink);border-bottom:0}
+.empty{padding:28px 20px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:10px;align-items:center}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:.88rem;z-index:20;max-width:calc(100% - 32px)}
+.toast.err{background:var(--neg);color:#fff}
+.src{font-size:.8rem;color:var(--muted)}
+.src a{color:var(--accent)}
+@media (prefers-reduced-motion:no-preference){.btn{transition:border-color .15s,background .15s}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Nómina Colombia</h1>
+      <p>Liquidación mensual y de contratos con la normativa colombiana vigente, PDF y registro guardado.</p>
+    </div>
+    <div class="badge" id="badge"></div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Secciones">
+    <button role="tab" data-tab="liquidar" aria-selected="true">Nómina del mes</button>
+    <button role="tab" data-tab="contrato" aria-selected="false">Liquidar contrato</button>
+    <button role="tab" data-tab="dias" aria-selected="false">Liquidación por días</button>
+    <button role="tab" data-tab="panel" aria-selected="false">Panel</button>
+    <button role="tab" data-tab="historial" aria-selected="false">Historial</button>
+    <button role="tab" data-tab="parametros" aria-selected="false">Parámetros</button>
+  </nav>
+
+  <div id="dbnote" class="note" hidden></div>
+
+  <!-- LIQUIDAR -->
+  <section id="v-liquidar" class="layout">
+    <div class="panel">
+      <div class="sec">
+        <div class="note info" id="exampleNote">Valores de ejemplo para que veas el cálculo. Reemplázalos con los de tu trabajador o <button class="btn sm" id="btnClear" type="button">limpiar el formulario</button></div>
+        <h3>Trabajador y periodo</h3>
+        <div class="grid">
+          <div class="field"><label for="f-nombre">Nombre completo</label><input type="text" id="f-nombre" autocomplete="off"></div>
+          <div class="field"><label for="f-doc">Documento de identidad</label><input type="text" id="f-doc" inputmode="numeric" autocomplete="off"></div>
+          <div class="field"><label for="f-cargo">Cargo</label><input type="text" id="f-cargo" autocomplete="off"></div>
+          <div class="field"><label for="f-period">Mes a liquidar</label><input type="month" id="f-period"></div>
+          <div class="field" id="loadWrap" hidden><label for="f-load">Cargar trabajador guardado</label><select id="f-load"></select></div>
+        </div>
+      </div>
+      <div class="sec">
+        <h3>Salario</h3>
+        <div class="grid">
+          <div class="field"><label for="f-salario">Salario mensual (COP)</label><input class="m" type="text" id="f-salario" inputmode="numeric"><small id="hint-hora"></small></div>
+          <div class="field"><label for="f-dias">Días trabajados en el mes</label><input type="number" id="f-dias" min="1" max="30" step="1"><small>Mes comercial de 30 días</small></div>
+          <div class="field"><label for="f-arl">Riesgo ARL</label>
+            <select id="f-arl">
+              <option value="1">I · Mínimo (0,522%)</option><option value="2">II · Bajo (1,044%)</option><option value="3">III · Medio (2,436%)</option><option value="4">IV · Alto (4,350%)</option><option value="5">V · Máximo (6,960%)</option>
+            </select></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="f-integral"><span>Salario integral (mínimo 13 SMMLV). Sin horas extras, auxilio de transporte ni prestaciones sociales; los aportes se calculan sobre el 70%.</span></label>
+      </div>
+      <div class="sec">
+        <h3>Horas extras y recargos (cantidad de horas)</h3>
+        <div class="grid" id="hoursGrid"></div>
+        <small class="src">Recargo nocturno desde las 7:00 p. m. (Ley 2466 de 2025). Las horas se valoran con el valor hora del salario mensual.</small>
+      </div>
+      <div class="sec">
+        <h3>Otros ingresos del mes</h3>
+        <div class="grid">
+          <div class="field"><label for="f-comis">Comisiones (salarial)</label><input class="m" type="text" id="f-comis" inputmode="numeric"></div>
+          <div class="field"><label for="f-bonoS">Bonificación o ajuste salarial</label><input class="m" type="text" id="f-bonoS" inputmode="numeric"></div>
+          <div class="field"><label for="f-bonoN">No salarial (p. ej. auxilio de alimentación)</label><input class="m" type="text" id="f-bonoN" inputmode="numeric"><small>Lo que exceda 40% del total entra al IBC</small></div>
+        </div>
+      </div>
+      <div class="sec">
+        <h3>Descuentos adicionales</h3>
+        <div class="grid">
+          <div class="field"><label for="f-prest">Préstamos y libranzas</label><input class="m" type="text" id="f-prest" inputmode="numeric"></div>
+          <div class="field"><label for="f-embargo">Embargos</label><input class="m" type="text" id="f-embargo" inputmode="numeric"></div>
+          <div class="field"><label for="f-otrosd">Otros descuentos</label><input class="m" type="text" id="f-otrosd" inputmode="numeric"></div>
+        </div>
+      </div>
+      <div class="sec">
+        <h3>Retención en la fuente (procedimiento 1, estimada)</h3>
+        <div class="grid">
+          <div class="field"><label for="f-viv">Intereses de vivienda (mensual)</label><input class="m" type="text" id="f-viv" inputmode="numeric"><small>Máximo 100 UVT al mes</small></div>
+          <div class="field"><label for="f-med">Medicina prepagada (mensual)</label><input class="m" type="text" id="f-med" inputmode="numeric"><small>Máximo 16 UVT al mes</small></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="f-dep"><span>Tiene dependientes económicos (deduce 10% del ingreso, máximo 32 UVT al mes)</span></label>
+      </div>
+    </div>
+
+    <aside class="panel sticky" aria-live="polite">
+      <div class="slip" id="slip"></div>
+    </aside>
+  </section>
+
+  <!-- CONTRATO -->
+  <section id="v-contrato" hidden class="wrap" style="gap:20px">
+    <div class="layout">
+      <div class="panel">
+        <div class="sec">
+          <div class="note info" id="cExampleNote">Valores de ejemplo para que veas el cálculo. Reemplázalos con los de tu trabajador o <button class="btn sm" id="cClear" type="button">limpiar el formulario</button></div>
+          <h3>Trabajador</h3>
+          <div class="grid">
+            <div class="field"><label for="c-nombre">Nombre completo</label><input type="text" id="c-nombre" autocomplete="off"></div>
+            <div class="field"><label for="c-doc">Documento de identidad</label><input type="text" id="c-doc" inputmode="numeric" autocomplete="off"></div>
+            <div class="field"><label for="c-cargo">Cargo</label><input type="text" id="c-cargo" autocomplete="off"></div>
+            <div class="field" id="cLoadWrap" hidden><label for="c-load">Traer datos de la nómina del mes</label><select id="c-load"></select></div>
+          </div>
+        </div>
+        <div class="sec">
+          <h3>Contrato y retiro</h3>
+          <div class="grid">
+            <div class="field"><label for="c-ingreso">Fecha de ingreso</label><input type="date" id="c-ingreso"></div>
+            <div class="field"><label for="c-retiro">Fecha de retiro</label><input type="date" id="c-retiro"></div>
+            <div class="field"><label for="c-tipo">Tipo de contrato</label>
+              <select id="c-tipo"><option value="indefinido">Término indefinido</option><option value="fijo">Término fijo</option><option value="obra">Obra o labor</option></select></div>
+            <div class="field"><label for="c-motivo">Motivo de terminación</label>
+              <select id="c-motivo"><option value="renuncia">Renuncia voluntaria</option><option value="mutuo">Mutuo acuerdo</option><option value="vencimiento">Vencimiento del plazo pactado</option><option value="obra">Terminación de la obra o labor</option><option value="justa">Despido con justa causa</option><option value="sinjusta">Despido sin justa causa (con indemnización)</option></select></div>
+            <div class="field" id="c-finwrap" hidden><label for="c-fin">Fecha pactada de terminación</label><input type="date" id="c-fin"><small id="c-finhint"></small></div>
+          </div>
+        </div>
+        <div class="sec">
+          <h3>Salario base de la liquidación</h3>
+          <div class="grid">
+            <div class="field"><label for="c-salario">Último salario mensual (COP)</label><input class="m" type="text" id="c-salario" inputmode="numeric"></div>
+            <div class="field"><label for="c-comis">Promedio mensual de comisiones y otros pagos salariales</label><input class="m" type="text" id="c-comis" inputmode="numeric"><small>Promedio del último año</small></div>
+            <div class="field"><label for="c-extras">Promedio mensual de horas extras y recargos</label><input class="m" type="text" id="c-extras" inputmode="numeric"><small>Entra en cesantías, prima e indemnización; no en vacaciones</small></div>
+          </div>
+          <label class="chk"><input type="checkbox" id="c-integral"><span>Salario integral. No genera cesantías, intereses ni prima; los aportes se calculan sobre el 70%.</span></label>
+          <label class="chk"><input type="checkbox" id="c-aux"><span>Recibe auxilio de transporte (aplica hasta 2 SMMLV y entra en la base de cesantías y prima)</span></label>
+        </div>
+        <div class="sec">
+          <h3>Pendientes por pagar</h3>
+          <div class="grid">
+            <div class="field"><label for="c-dias">Días de salario pendientes</label><input type="number" id="c-dias" min="0" max="30" step="1" inputmode="numeric"><small id="c-diashint">Vacío: se toman los días del mes de retiro hasta la fecha de retiro.</small></div>
+            <div class="field"><label for="c-cesdesde">Cesantías causadas desde (opcional)</label><input type="date" id="c-cesdesde"><small>Por defecto, 1 de enero del año de retiro o la fecha de ingreso si es posterior. Cámbiala si las de años anteriores no se consignaron.</small></div>
+            <div class="field"><label for="c-vactom">Días de vacaciones ya disfrutados o pagados</label><input type="number" id="c-vactom" min="0" step="0.5" inputmode="decimal"><small>Se causan 15 días por cada año de servicio</small></div>
+            <div class="field"><label for="c-otrossal">Otros pagos salariales pendientes</label><input class="m" type="text" id="c-otrossal" inputmode="numeric"><small>Horas extras, comisiones o bonos del último periodo; entran en salud y pensión</small></div>
+            <div class="field"><label for="c-otrosnosal">Otros pagos no salariales</label><input class="m" type="text" id="c-otrosnosal" inputmode="numeric"></div>
+          </div>
+        </div>
+        <div class="sec">
+          <h3>Descuentos</h3>
+          <div class="grid">
+            <div class="field"><label for="c-antic">Cesantías o primas ya pagadas</label><input class="m" type="text" id="c-antic" inputmode="numeric"><small>Anticipos que se descuentan de la liquidación</small></div>
+            <div class="field"><label for="c-prest">Préstamos y libranzas</label><input class="m" type="text" id="c-prest" inputmode="numeric"></div>
+            <div class="field"><label for="c-ret">Retención en la fuente</label><input class="m" type="text" id="c-ret" inputmode="numeric"><small>Escribe el valor que calcule tu contador; depende de las exenciones de la liquidación final</small></div>
+            <div class="field"><label for="c-otrosd">Otros descuentos</label><input class="m" type="text" id="c-otrosd" inputmode="numeric"></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel sticky" aria-live="polite">
+        <div class="slip" id="cSlip"></div>
+      </aside>
+    </div>
+
+    <div class="panel">
+      <div class="sec"><h2>Liquidaciones de contrato guardadas</h2></div>
+      <div class="tablewrap" id="cList"></div>
+    </div>
+  </section>
+
+  <!-- POR DIAS -->
+  <section id="v-dias" hidden class="layout">
+    <div class="panel">
+      <div class="sec">
+        <div class="note info" id="dExampleNote">Valores de ejemplo para que veas el cálculo. Reemplázalos con los de tu trabajador o <button class="btn sm" id="dClear" type="button">limpiar el formulario</button></div>
+        <h3>Trabajador (opcional)</h3>
+        <div class="grid">
+          <div class="field"><label for="d-nombre">Nombre completo</label><input type="text" id="d-nombre" autocomplete="off"></div>
+          <div class="field"><label for="d-doc">Documento de identidad</label><input type="text" id="d-doc" inputmode="numeric" autocomplete="off"></div>
+        </div>
+      </div>
+      <div class="sec">
+        <h3>Datos de la liquidación</h3>
+        <div class="grid">
+          <div class="field"><label for="d-dias">Días trabajados</label><input type="number" id="d-dias" min="0" step="1" inputmode="numeric"></div>
+          <div class="field"><label for="d-salario">Salario</label><input class="m" type="text" id="d-salario" inputmode="numeric"></div>
+          <div class="field"><label for="d-comis">Comisiones</label><input class="m" type="text" id="d-comis" inputmode="numeric"></div>
+          <div class="field"><label for="d-extras">Horas extras</label><input class="m" type="text" id="d-extras" inputmode="numeric"></div>
+          <div class="field"><label for="d-rnoc">Recargos nocturnos</label><input class="m" type="text" id="d-rnoc" inputmode="numeric"></div>
+          <div class="field"><label for="d-rdom">Recargos domingos y festivos</label><input class="m" type="text" id="d-rdom" inputmode="numeric"></div>
+          <div class="field"><label for="d-aux">Auxilio de transporte</label><input class="m" type="text" id="d-aux" inputmode="numeric"><small id="d-auxhint"></small></div>
+        </div>
+        <small class="src">Los valores son los devengados del periodo, en pesos. Prima y cesantías: días × total ÷ 360. Intereses: cesantías × días × 12% ÷ 360. Vacaciones: (total − horas extras − recargos de domingos y festivos − auxilio de transporte) × días ÷ 720.</small>
+      </div>
+    </div>
+
+    <aside class="panel sticky" aria-live="polite">
+      <div class="slip" id="dSlip"></div>
+    </aside>
+  </section>
+
+  <!-- PANEL -->
+  <section id="v-panel" hidden class="wrap" style="gap:16px">
+    <div class="row" style="justify-content:space-between">
+      <div class="field" style="max-width:220px"><label for="p-period">Mes</label><input type="month" id="p-period"></div>
+      <button class="btn" id="btnSummary" type="button">Descargar resumen del mes (PDF)</button>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="panel chartbox"><h2 id="chartTitle">Año</h2><div id="chart"></div><div class="legend" id="chartLegend"></div></div>
+    <div class="panel chartbox"><h2>¿En qué se va el costo del mes?</h2><div id="mix"></div></div>
+    <div class="panel"><div class="tablewrap" id="monthTable"></div></div>
+  </section>
+
+  <!-- HISTORIAL -->
+  <section id="v-historial" hidden class="wrap" style="gap:14px">
+    <div class="row">
+      <div class="field" style="flex:1;min-width:220px"><label for="h-search">Buscar por nombre o documento</label><input type="text" id="h-search" autocomplete="off"></div>
+    </div>
+    <div class="panel"><div class="tablewrap" id="histTable"></div></div>
+  </section>
+
+  <!-- PARAMETROS -->
+  <section id="v-parametros" hidden class="wrap" style="gap:14px;max-width:760px">
+    <div class="panel">
+      <div class="sec">
+        <h3>Empresa (aparece en la colilla)</h3>
+        <div class="grid">
+          <div class="field"><label for="p-empresa">Razón social</label><input type="text" id="p-empresa"></div>
+          <div class="field"><label for="p-nit">NIT</label><input type="text" id="p-nit"></div>
+        </div>
+      </div>
+      <div class="sec">
+        <h3>Valores legales 2026</h3>
+        <div class="grid">
+          <div class="field"><label for="p-smmlv">Salario mínimo (SMMLV)</label><input class="m" type="text" id="p-smmlv" inputmode="numeric"></div>
+          <div class="field"><label for="p-aux">Auxilio de transporte</label><input class="m" type="text" id="p-aux" inputmode="numeric"></div>
+          <div class="field"><label for="p-uvt">UVT</label><input class="m" type="text" id="p-uvt" inputmode="numeric"></div>
+          <div class="field"><label for="p-horas">Horas ordinarias al mes</label><input type="number" id="p-horas" min="100" max="260" step="1"><small>210 con jornada de 42 h (desde 15-jul-2026); 220 con 44 h</small></div>
+          <div class="field"><label for="p-dom">Recargo dominical y festivo (%)</label><input type="number" id="p-dom" min="0" max="200" step="5"><small>90% desde 1-jul-2026; 100% desde 1-jul-2027</small></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="p-domfull"><span>Pagar el trabajo dominical y festivo al 190% (100% del día más el recargo del 90%). Desactívalo si el trabajador labora dominicales de forma habitual con descanso compensatorio: entonces solo se paga el recargo del 90%.</span></label>
+        <label class="chk"><input type="checkbox" id="p-exo"><span>Empresa exonerada de salud, SENA e ICBF (art. 114-1 E.T.) para trabajadores que ganan menos de 10 SMMLV</span></label>
+        <div class="row"><button class="btn pri" id="btnSaveParams" type="button">Guardar parámetros</button><button class="btn" id="btnResetParams" type="button">Restaurar valores 2026</button></div>
+      </div>
+      <div class="sec">
+        <h3>Fuentes</h3>
+        <p class="src" style="margin:0">Salario mínimo y auxilio: Decreto 1469 y 1470 de 2025, mantenido de forma transitoria por el Decreto 0159 de 2026 mientras el Consejo de Estado decide de fondo. UVT: Resolución DIAN 000238 de 2025. Recargos y jornada: Ley 2466 de 2025. Si el Consejo de Estado cambia el salario mínimo, actualiza el valor aquí y vuelve a liquidar.</p>
+        <p class="src" style="margin:0">Esta herramienta entrega cálculos de apoyo. Incapacidades, licencias y vacaciones disfrutadas no están incluidas; confirma los casos especiales con tu contador.</p>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- utilidades ---------- */
+const $=(s,el)=>(el||document).querySelector(s);
+const $$=(s,el)=>[...(el||document).querySelectorAll(s)];
+const nf=n=>{n=Math.round(n)||0;const s=Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (n<0?'-':'')+s;};
+const cop=n=>'$ '+nf(n);
+const copP=n=>'$ '+nf(n);
+const dec=(n,d)=>(+n).toFixed(d==null?2:d).replace('.',',');
+const pctS=x=>(x*100).toFixed(3).replace(/0+$/,'').replace(/\.$/,'').replace('.',',')+'%';
+const clamp=(v,a,b)=>Math.min(Math.max(v,a),b);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const MES3=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const periodLabel=p=>{if(!p)return '';const [y,m]=p.split('-');return MESES[+m-1].replace(/^./,c=>c.toUpperCase())+' de '+y;};
+const nowPeriod=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
+let toastT;
+function toast(msg,err){const t=$('#toast');t.textContent=msg;t.className='toast'+(err?' err':'');t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},4200);}
+
+/* ---------- parámetros y cálculo ---------- */
+const DEFAULTS={smmlv:1750905,aux:249095,uvt:52374,horasMes:210,domFest:0.9,domFull:true,exonera:true,empresa:'',nit:''};
+const ARL={1:0.00522,2:0.01044,3:0.02436,4:0.0435,5:0.0696};
+const HL=[
+  ['hed','Extra diurna'],['hen','Extra nocturna'],['hedf','Extra diurna dominical/festiva'],['henf','Extra nocturna dominical/festiva'],
+  ['rn','Recargo nocturno'],['rdf','Horas dominicales/festivas'],['rnd','Horas nocturnas dominicales/festivas']];
+const state={params:{},pagos:[],db:null,user:null,downloads:null,loaded:false,paramsLoaded:false};
+const P=()=>Object.assign({},DEFAULTS,state.params);
+const mults=p=>{const d=(p.domFull?1:0)+p.domFest;return {hed:1.25,hen:1.75,hedf:1.25+p.domFest,henf:1.75+p.domFest,rn:0.35,rdf:d,rnd:0.35+d};};
+function fspRate(r){if(r<4)return 0;if(r<16)return .01;if(r<17)return .012;if(r<18)return .014;if(r<19)return .016;if(r<20)return .018;return .02;}
+function tablaRet(u){
+  if(u<=95)return 0;
+  if(u<=150)return (u-95)*.19;
+  if(u<=360)return (u-150)*.28+10;
+  if(u<=640)return (u-360)*.33+69;
+  if(u<=945)return (u-640)*.35+162;
+  if(u<=2300)return (u-945)*.37+268;
+  return (u-2300)*.39+770;
+}
+function calc(i,p){
+  const r=Math.round;
+  const dias=clamp(i.dias||30,1,30), integral=!!i.integral;
+  const valorHora=i.salario/p.horasMes;
+  const salDev=r(i.salario/30*dias);
+  const M=mults(p);
+  const extras=[];let totalExtras=0;
+  if(!integral){HL.forEach(([k,nm])=>{const h=(i.h&&i.h[k])||0;if(h>0){const v=r(h*valorHora*M[k]);extras.push({k,nombre:nm,h,mult:M[k],v});totalExtras+=v;}});}
+  const comis=i.comis||0,bonoS=i.bonoS||0,bonoN=i.bonoN||0;
+  const salarial=salDev+totalExtras+comis+bonoS;
+  const salEq=i.salario+totalExtras+comis+bonoS;
+  const auxOk=!integral&&salEq<=2*p.smmlv;
+  const aux=auxOk?r(p.aux/30*dias):0;
+  const totalDev=salarial+aux+bonoN;
+  const baseIbc=integral?r(salarial*0.7):salarial;
+  const exceso=Math.max(0,bonoN-0.4*(salarial+bonoN));
+  const ibcBruto=r(baseIbc+exceso);
+  const minIbc=r(p.smmlv/30*dias);
+  const ibcPara=Math.max(ibcBruto,minIbc);
+  const ibc=Math.min(ibcPara,25*p.smmlv);
+  const c100=x=>Math.ceil(Math.round(x)/100)*100; // los aportes se aproximan al múltiplo de 100 superior (PILA)
+  const salud=c100(ibc*.04),pension=c100(ibc*.04),fspR=fspRate(ibc/p.smmlv),fsp=fspR?c100(ibc*fspR):0;
+  // retención
+  const incrngo=salud+pension+fsp;
+  const base1=Math.max(0,totalDev-incrngo);
+  const uvt=p.uvt;
+  const dedDep=i.dep?Math.min(.1*totalDev,32*uvt):0;
+  const dedViv=Math.min(i.viv||0,100*uvt);
+  const dedMed=Math.min(i.med||0,16*uvt);
+  const ded=dedDep+dedViv+dedMed;
+  const subt=Math.max(0,base1-ded);
+  const exenta=Math.min(.25*subt,790/12*uvt);
+  const limite=Math.min(.4*base1,1340/12*uvt);
+  const beneficios=Math.min(ded+exenta,limite);
+  const baseGrav=Math.max(0,base1-beneficios);
+  const baseUvt=baseGrav/uvt;
+  const retencion=Math.round(tablaRet(baseUvt)*uvt/1000)*1000; // la retención se redondea al múltiplo de 1.000
+  const prest=i.prest||0,embargo=i.embargo||0,otrosd=i.otrosd||0;
+  const totalDed=salud+pension+fsp+retencion+prest+embargo+otrosd;
+  const neto=totalDev-totalDed;
+  // empleador
+  const exo=!!p.exonera&&salEq<10*p.smmlv;
+  const eSalud=exo?0:c100(ibc*.085),ePension=c100(ibc*.12),eArl=c100(ibc*ARL[i.arl||1]);
+  const caja=c100(ibcPara*.04),sena=exo?0:c100(ibcPara*.02),icbf=exo?0:c100(ibcPara*.03);
+  const aportes=eSalud+ePension+eArl+caja+sena+icbf;
+  // provisiones
+  const baseCes=integral?0:(salDev+totalExtras+comis+bonoS+aux);
+  const ces=r(baseCes/12),intCes=r(ces*.12),prima=r(baseCes/12),vac=r((salDev+comis+bonoS)*15/360);
+  const provis=ces+intCes+prima+vac;
+  const costo=totalDev+aportes+provis;
+  const warns=[];
+  if(!integral&&i.salario>0&&i.salario<p.smmlv)warns.push('El salario mensual es inferior al mínimo legal ('+cop(p.smmlv)+').');
+  if(integral&&i.salario<13*p.smmlv)warns.push('El salario integral debe ser de al menos 13 SMMLV ('+cop(13*p.smmlv)+').');
+  if(neto<0)warns.push('Los descuentos superan lo devengado. Revisa libranzas, embargos y otros descuentos.');
+  return {dias,integral,valorHora:r(valorHora),salDev,extras,totalExtras,comis,bonoS,bonoN,salarial,auxOk,aux,totalDev,
+    ibc,exceso:r(exceso),salud,pension,fspR,fsp,retencion,baseUvt:+baseUvt.toFixed(2),prest,embargo,otrosd,totalDed,neto,
+    exo,eSalud,ePension,eArl,caja,sena,icbf,aportes,ces,intCes,prima,vac,provis,costo,arlRate:ARL[i.arl||1],warns};
+}
+
+/* ---------- formulario ---------- */
+const moneyIds=['f-salario','f-comis','f-bonoS','f-bonoN','f-prest','f-embargo','f-otrosd','f-viv','f-med'];
+const mv=id=>Number(($('#'+id).value||'').replace(/[^\d]/g,''))||0;
+const nv=id=>Math.max(0,parseFloat(String($('#'+id).value||'').replace(',','.'))||0);
+const setMoney=(id,v)=>{$('#'+id).value=v?nf(v):'';};
+function buildHours(){
+  const M=mults(P());
+  const g=$('#hoursGrid');
+  if(!g.children.length){
+    g.innerHTML=HL.map(([k,nm])=>'<div class="field"><label for="h-'+k+'">'+nm+'</label><input type="number" id="h-'+k+'" min="0" step="0.5" inputmode="decimal"><small id="hm-'+k+'"></small></div>').join('');
+    $$('#hoursGrid input').forEach(el=>el.addEventListener('input',refresh));
+  }
+  HL.forEach(([k])=>{$('#hm-'+k).textContent='Se paga ×'+dec(M[k],2)+' el valor hora';});
+}
+function readInput(){
+  const h={};HL.forEach(([k])=>{h[k]=nv('h-'+k);});
+  return {nombre:$('#f-nombre').value.trim(),documento:$('#f-doc').value.trim(),cargo:$('#f-cargo').value.trim(),period:$('#f-period').value,
+    salario:mv('f-salario'),dias:clamp(Math.round(nv('f-dias'))||30,1,30),integral:$('#f-integral').checked,arl:+$('#f-arl').value||1,h,
+    comis:mv('f-comis'),bonoS:mv('f-bonoS'),bonoN:mv('f-bonoN'),prest:mv('f-prest'),embargo:mv('f-embargo'),otrosd:mv('f-otrosd'),
+    dep:$('#f-dep').checked,viv:mv('f-viv'),med:mv('f-med')};
+}
+function setForm(o){
+  $('#f-nombre').value=o.nombre||'';$('#f-doc').value=o.documento||'';$('#f-cargo').value=o.cargo||'';
+  if(o.period)$('#f-period').value=o.period;
+  setMoney('f-salario',o.salario);$('#f-dias').value=o.dias||30;$('#f-integral').checked=!!o.integral;$('#f-arl').value=o.arl||1;
+  HL.forEach(([k])=>{const v=o.h&&o.h[k];$('#h-'+k).value=v?v:'';});
+  setMoney('f-comis',o.comis);setMoney('f-bonoS',o.bonoS);setMoney('f-bonoN',o.bonoN);
+  setMoney('f-prest',o.prest);setMoney('f-embargo',o.embargo);setMoney('f-otrosd',o.otrosd);
+  $('#f-dep').checked=!!o.dep;setMoney('f-viv',o.viv);setMoney('f-med',o.med);
+  refresh();
+}
+const EJEMPLO={nombre:'',documento:'',cargo:'',salario:2500000,dias:30,arl:1,h:{hed:4,rn:8},dep:false};
+let lastRes=null,lastInp=null,isExample=true;
+
+function lines(rows){return '<div class="lines">'+rows.map(r=>'<div class="ln'+(r.tot?' tot':'')+'"><span>'+esc(r.a)+(r.d?'<em>'+esc(r.d)+'</em>':'')+'</span><span class="num'+(r.neg?' neg':'')+'">'+r.v+'</span></div>').join('')+'</div>';}
+function renderSlip(inp,R,p){
+  const dev=[{a:'Salario',d:R.dias+' días'+(R.dias<30?' (proporcional)':''),v:cop(R.salDev)}];
+  R.extras.forEach(e=>dev.push({a:e.nombre,d:dec(e.h,e.h%1?1:0)+' h × '+cop(R.valorHora)+' × '+dec(e.mult,2),v:cop(e.v)}));
+  if(R.comis)dev.push({a:'Comisiones',v:cop(R.comis)});
+  if(R.bonoS)dev.push({a:'Bonificación salarial',v:cop(R.bonoS)});
+  if(R.aux)dev.push({a:'Auxilio de transporte',d:'Aplica hasta 2 SMMLV',v:cop(R.aux)});
+  if(R.bonoN)dev.push({a:'Bonos no salariales',v:cop(R.bonoN)});
+  dev.push({a:'Total devengado',v:cop(R.totalDev),tot:1});
+  const ded=[{a:'Salud (4%)',d:'IBC '+cop(R.ibc),v:cop(R.salud)},{a:'Pensión (4%)',v:cop(R.pension)}];
+  if(R.fsp)ded.push({a:'Fondo de solidaridad pensional ('+pctS(R.fspR)+')',v:cop(R.fsp)});
+  if(R.retencion)ded.push({a:'Retención en la fuente',d:'Base '+dec(R.baseUvt,2)+' UVT',v:cop(R.retencion)});
+  if(R.prest)ded.push({a:'Préstamos y libranzas',v:cop(R.prest)});
+  if(R.embargo)ded.push({a:'Embargos',v:cop(R.embargo)});
+  if(R.otrosd)ded.push({a:'Otros descuentos',v:cop(R.otrosd)});
+  ded.push({a:'Total deducciones',v:cop(R.totalDed),tot:1});
+  const emp=[
+    {a:'Salud (8,5%)',d:R.exo?'Exonerada':'',v:cop(R.eSalud)},{a:'Pensión (12%)',v:cop(R.ePension)},{a:'ARL ('+pctS(R.arlRate)+')',v:cop(R.eArl)},
+    {a:'Caja de compensación (4%)',v:cop(R.caja)},{a:'SENA (2%)',d:R.exo?'Exonerada':'',v:cop(R.sena)},{a:'ICBF (3%)',d:R.exo?'Exonerada':'',v:cop(R.icbf)},
+    {a:'Total aportes',v:cop(R.aportes),tot:1}];
+  const prov=R.integral?[{a:'Vacaciones (4,17%)',v:cop(R.vac)},{a:'Total provisiones',v:cop(R.provis),tot:1}]:[
+    {a:'Cesantías (8,33%)',v:cop(R.ces)},{a:'Intereses de cesantías (12%)',v:cop(R.intCes)},{a:'Prima de servicios (8,33%)',v:cop(R.prima)},
+    {a:'Vacaciones (4,17%)',v:cop(R.vac)},{a:'Total provisiones',v:cop(R.provis),tot:1}];
+  const exists=state.pagos.some(x=>x.id===docId(inp));
+  $('#slip').innerHTML=
+   '<div class="who"><span>'+esc(periodLabel(inp.period)||'Selecciona un mes')+'</span><b>'+esc(inp.nombre||'Nombre del trabajador')+'</b><span>'+esc([inp.documento&&('C.C. '+inp.documento),inp.cargo].filter(Boolean).join(' · '))+'</span></div>'+
+   (R.warns.length?R.warns.map(w=>'<div class="note">'+esc(w)+'</div>').join(''):'')+
+   '<h3>Devengados</h3>'+lines(dev)+'<h3>Deducciones</h3>'+lines(ded)+
+   '<div class="neto"><span>Neto a pagar</span><span class="num">'+cop(R.neto)+'</span></div>'+
+   '<details class="more"><summary>Aportes del empleador y provisiones</summary><h3 style="margin-top:10px">Aportes mensuales</h3>'+lines(emp)+'<h3 style="margin-top:12px">Provisiones</h3>'+lines(prov)+
+   '<div class="lines" style="margin-top:8px"><div class="ln tot"><span>Costo total para la empresa</span><span class="num">'+cop(R.costo)+'</span></div></div></details>'+
+   '<div class="row"><button class="btn pri" id="btnSave" type="button">'+(exists?'Actualizar liquidación del mes':'Guardar liquidación')+'</button><button class="btn" id="btnPdf" type="button">Descargar colilla (PDF)</button></div>'+
+   (exists?'<small class="src">Ya hay una liquidación guardada para este trabajador en '+esc(periodLabel(inp.period))+'. Guardar la reemplaza.</small>':'');
+  $('#btnSave').onclick=savePago;
+  $('#btnPdf').onclick=()=>downloadSlip(buildPago());
+}
+const docId=inp=>inp.period+'_'+(inp.documento||'').replace(/[^A-Za-z0-9]/g,'');
+function refresh(){
+  const p=P(),inp=readInput(),R=calc(inp,p);
+  lastInp=inp;lastRes=R;
+  $('#hint-hora').textContent=inp.salario?'Valor hora: '+cop(R.valorHora):'';
+  $('#f-integral').closest('.sec').querySelector('.chk span');
+  $$('#hoursGrid input').forEach(el=>{el.disabled=inp.integral;});
+  renderSlip(inp,R,p);
+}
+function buildPago(){
+  const p=P(),inp=readInput(),R=calc(inp,p);
+  return {id:docId(inp),period:inp.period,nombre:inp.nombre,documento:inp.documento,cargo:inp.cargo,entrada:inp,res:R,
+    params:{smmlv:p.smmlv,aux:p.aux,uvt:p.uvt,horasMes:p.horasMes,domFest:p.domFest,domFull:p.domFull},savedAt:new Date().toISOString()};
+}
+async function savePago(){
+  const pago=buildPago();
+  if(!pago.nombre){toast('Escribe el nombre del trabajador.',true);$('#f-nombre').focus();return;}
+  if(!pago.documento.replace(/[^A-Za-z0-9]/g,'')){toast('Escribe el documento de identidad para guardar.',true);$('#f-doc').focus();return;}
+  if(!pago.period){toast('Selecciona el mes a liquidar.',true);return;}
+  if(!pago.entrada.salario){toast('Escribe el salario mensual.',true);$('#f-salario').focus();return;}
+  if(!state.db){toast('El almacenamiento no está disponible en esta vista.',true);return;}
+  const {id,...data}=pago;
+  const btn=$('#btnSave');if(btn)btn.disabled=true;
+  try{await state.db.doc('pagos/'+id).set(data);isExample=false;$('#exampleNote').hidden=true;toast('Liquidación de '+periodLabel(pago.period)+' guardada.');}
+  catch(e){toast('No se pudo guardar'+(e&&e.code==='invalid_argument'?': tu cuenta no tiene permiso de escritura en esta página.':'. Intenta de nuevo.'),true);}
+  if(btn)btn.disabled=false;
+}
+
+/* ---------- PDF ---------- */
+async function savePdf(buf,filename){
+  if(!state.downloads){toast('La descarga no está disponible en esta vista.',true);return;}
+  try{await state.downloads.save({filename,data:buf});}
+  catch(e){if(e&&e.code==='declined')return;toast('No se pudo descargar el archivo.',true);}
+}
+function newDoc(){
+  if(!window.jspdf){toast('No se cargó el generador de PDF. Recarga la página.',true);return null;}
+  return new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+}
+function downloadSlip(pago){
+  const doc=newDoc();if(!doc)return;
+  const p=Object.assign({},P(),pago.params||{}),R=pago.res,inp=pago.entrada;
+  const L=15,Rr=195;let y=0;
+  const TEAL=[11,93,82],INK=[20,33,31],MUT=[88,105,102];
+  doc.setFillColor(...TEAL);doc.rect(0,0,210,30,'F');
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('COMPROBANTE DE NÓMINA',L,13);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);
+  doc.text(P().empresa?(P().empresa+(P().nit?'  ·  NIT '+P().nit:'')):'Liquidación de nómina',L,21);
+  doc.text(periodLabel(pago.period),Rr,13,{align:'right'});
+  y=40;
+  doc.setTextColor(...INK);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(pago.nombre,L,y);
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...MUT);
+  y+=5.5;doc.text('Documento: '+pago.documento+(pago.cargo?'     Cargo: '+pago.cargo:''),L,y);
+  y+=5;doc.text('Salario mensual: '+copP(inp.salario)+'     Días laborados: '+R.dias+(R.integral?'     Salario integral':''),L,y);
+  y+=9;
+  const sec=t=>{doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...TEAL);doc.text(t.toUpperCase(),L,y);y+=1.8;doc.setDrawColor(...TEAL);doc.setLineWidth(.4);doc.line(L,y,Rr,y);y+=5;};
+  const row=(a,b,c,bold)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(9.5);doc.setTextColor(...INK);doc.text(a,L,y);
+    if(b){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...MUT);doc.text(b,L+92,y);}
+    doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(9.5);doc.setTextColor(...INK);doc.text(c,Rr,y,{align:'right'});
+    if(bold){doc.setDrawColor(...INK);doc.setLineWidth(.25);doc.line(L,y-4.6,Rr,y-4.6);}
+    y+=5.6;};
+  sec('Devengados');
+  row('Salario',R.dias+' días',copP(R.salDev));
+  R.extras.forEach(e=>row(e.nombre,dec(e.h,e.h%1?1:0)+' h x '+copP(R.valorHora)+' x '+dec(e.mult,2),copP(e.v)));
+  if(R.comis)row('Comisiones','',copP(R.comis));
+  if(R.bonoS)row('Bonificación salarial','',copP(R.bonoS));
+  if(R.aux)row('Auxilio de transporte','',copP(R.aux));
+  if(R.bonoN)row('Bonos no salariales','',copP(R.bonoN));
+  row('Total devengado','',copP(R.totalDev),true);
+  y+=4;sec('Deducciones');
+  row('Salud (4%)','IBC '+copP(R.ibc),copP(R.salud));
+  row('Pensión (4%)','',copP(R.pension));
+  if(R.fsp)row('Fondo de solidaridad pensional ('+pctS(R.fspR)+')','',copP(R.fsp));
+  if(R.retencion)row('Retención en la fuente','Base '+dec(R.baseUvt,2)+' UVT',copP(R.retencion));
+  if(R.prest)row('Préstamos y libranzas','',copP(R.prest));
+  if(R.embargo)row('Embargos','',copP(R.embargo));
+  if(R.otrosd)row('Otros descuentos','',copP(R.otrosd));
+  row('Total deducciones','',copP(R.totalDed),true);
+  y+=3;
+  doc.setFillColor(...TEAL);doc.roundedRect(L,y,Rr-L,15,2,2,'F');
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('NETO A PAGAR',L+5,y+9.2);
+  doc.setFontSize(15);doc.text(copP(R.neto),Rr-5,y+9.8,{align:'right'});
+  y+=26;
+  sec('Aportes del empleador y provisiones (informativo)');
+  row('Salud 8,5% · Pensión 12% · ARL '+pctS(R.arlRate),R.exo?'Empresa exonerada de salud, SENA e ICBF':'',copP(R.eSalud+R.ePension+R.eArl));
+  row('Caja 4% · SENA 2% · ICBF 3%','',copP(R.caja+R.sena+R.icbf));
+  if(!R.integral)row('Cesantías · Intereses · Prima','',copP(R.ces+R.intCes+R.prima));
+  row('Vacaciones (4,17%)','',copP(R.vac));
+  row('Costo total para la empresa','',copP(R.costo),true);
+  y=Math.max(y+14,255);
+  doc.setDrawColor(...INK);doc.setLineWidth(.3);doc.line(L,y,L+75,y);
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...MUT);doc.text('Recibí conforme',L,y+4.5);
+  doc.setFontSize(7.5);
+  doc.text('Parámetros: SMMLV '+copP(p.smmlv)+' · Auxilio de transporte '+copP(p.aux)+' · UVT '+copP(p.uvt)+' · Retención estimada (procedimiento 1).',L,285);
+  const fname='colilla-'+pago.period+'-'+(pago.documento||'trabajador').replace(/[^A-Za-z0-9]/g,'')+'.pdf';
+  savePdf(doc.output('arraybuffer'),fname);
+}
+function downloadSummary(period){
+  const rows=state.pagos.filter(x=>x.period===period).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  if(!rows.length){toast('No hay liquidaciones guardadas en ese mes.',true);return;}
+  const doc=newDoc();if(!doc)return;
+  const L=14,Rr=196;const TEAL=[11,93,82],INK=[20,33,31],MUT=[88,105,102];
+  doc.setFillColor(...TEAL);doc.rect(0,0,210,24,'F');
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text('RESUMEN DE NÓMINA',L,11);
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.text(P().empresa?(P().empresa+(P().nit?'  ·  NIT '+P().nit:'')):'',L,18);
+  doc.text(periodLabel(period),Rr,11,{align:'right'});
+  let y=34;
+  const cols=[[L,'Trabajador','l'],[88,'Documento','l'],[128,'Devengado','r'],[152,'Deducciones','r'],[174,'Neto','r'],[Rr,'Costo empresa','r']];
+  const head=()=>{doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...MUT);cols.forEach(c=>doc.text(c[1].toUpperCase(),c[0],y,{align:c[2]==='r'?'right':'left'}));y+=2;doc.setDrawColor(...INK);doc.setLineWidth(.3);doc.line(L,y,Rr,y);y+=5;};
+  head();
+  const T={dev:0,ded:0,neto:0,costo:0};
+  rows.forEach(x=>{
+    if(y>275){doc.addPage();y=20;head();}
+    const R=x.res;T.dev+=R.totalDev;T.ded+=R.totalDed;T.neto+=R.neto;T.costo+=R.costo;
+    doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...INK);
+    doc.text(String(x.nombre).slice(0,34),L,y);doc.text(String(x.documento),88,y);
+    doc.text(nf(R.totalDev),128,y,{align:'right'});doc.text(nf(R.totalDed),152,y,{align:'right'});
+    doc.setFont('helvetica','bold');doc.text(nf(R.neto),174,y,{align:'right'});doc.setFont('helvetica','normal');doc.text(nf(R.costo),Rr,y,{align:'right'});
+    y+=6;doc.setDrawColor(211,220,217);doc.setLineWidth(.15);doc.line(L,y-3.8,Rr,y-3.8);
+  });
+  y+=2;doc.setDrawColor(...INK);doc.setLineWidth(.4);doc.line(L,y-3,Rr,y-3);
+  doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text('TOTAL ('+rows.length+' trabajador'+(rows.length===1?'':'es')+')',L,y+1);
+  doc.text(nf(T.dev),128,y+1,{align:'right'});doc.text(nf(T.ded),152,y+1,{align:'right'});doc.text(nf(T.neto),174,y+1,{align:'right'});doc.text(nf(T.costo),Rr,y+1,{align:'right'});
+  doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...MUT);doc.text('Valores en pesos colombianos (COP).',L,288);
+  savePdf(doc.output('arraybuffer'),'resumen-nomina-'+period+'.pdf');
+}
+
+/* ---------- panel ---------- */
+const MIXC=['var(--c1)','var(--c2)','var(--c3)','var(--c4)'];
+function niceStep(x){const e=Math.pow(10,Math.floor(Math.log10(x||1)));const f=x/e;return (f<=1?1:f<=2?2:f<=5?5:10)*e;}
+const short=n=>n>=1e6?dec(n/1e6,n%1e6?1:0)+' M':n>=1e3?Math.round(n/1e3)+' mil':String(n);
+function renderPanel(){
+  const period=$('#p-period').value||nowPeriod();
+  const rows=state.pagos.filter(x=>x.period===period);
+  const sum=k=>rows.reduce((a,x)=>a+(x.res[k]||0),0);
+  const kp=(l,v,hl)=>'<div class="panel kpi'+(hl?' hl':'')+'"><h3>'+l+'</h3><div class="v">'+v+'</div></div>';
+  $('#kpis').innerHTML=kp('Trabajadores liquidados',rows.length)+kp('Neto a pagar',cop(sum('neto')),1)+kp('Costo total para la empresa',cop(sum('costo')))+kp('Aportes y provisiones',cop(sum('aportes')+sum('provis')));
+  // año
+  const y=period.slice(0,4);
+  const byM=Array.from({length:12},(_,m)=>{const pm=y+'-'+String(m+1).padStart(2,'0');const rs=state.pagos.filter(x=>x.period===pm);return {neto:rs.reduce((a,x)=>a+x.res.neto,0),costo:rs.reduce((a,x)=>a+x.res.costo,0),n:rs.length};});
+  $('#chartTitle').textContent='Nómina mensual '+y;
+  const has=byM.some(m=>m.n>0);
+  if(!has){
+    $('#chart').innerHTML='<div class="empty">Todavía no hay liquidaciones guardadas en '+y+'.<button class="btn pri" type="button" data-go="liquidar">Liquidar un trabajador</button></div>';$('#chartLegend').innerHTML='';
+  }else{
+    const max=Math.max(...byM.map(m=>m.costo));const step=niceStep(max/4);const top=step*4;
+    const W=720,H=270,ml=62,mr=10,mt=12,mb=30,cw=W-ml-mr,ch=H-mt-mb,gw=cw/12,bw=Math.min(18,gw/2-3);
+    let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Neto pagado y costo total por mes de '+y+'">';
+    for(let k=0;k<=4;k++){const v=step*k,yy=mt+ch-ch*v/top;s+='<line class="gl" x1="'+ml+'" x2="'+(W-mr)+'" y1="'+yy+'" y2="'+yy+'"/><text class="ax" x="'+(ml-8)+'" y="'+(yy+4)+'" text-anchor="end">'+short(v)+'</text>';}
+    byM.forEach((m,i)=>{const cx=ml+gw*i+gw/2;
+      const h1=ch*m.neto/top,h2=ch*m.costo/top;
+      if(m.costo>0){s+='<rect x="'+(cx-bw-1)+'" y="'+(mt+ch-h1)+'" width="'+bw+'" height="'+h1+'" rx="2" fill="var(--c1)"><title>'+MES3[i]+': neto '+cop(m.neto)+'</title></rect>';
+        s+='<rect x="'+(cx+1)+'" y="'+(mt+ch-h2)+'" width="'+bw+'" height="'+h2+'" rx="2" fill="var(--c2)"><title>'+MES3[i]+': costo empresa '+cop(m.costo)+'</title></rect>';}
+      s+='<text class="ax" x="'+cx+'" y="'+(H-10)+'" text-anchor="middle"'+(y+'-'+String(i+1).padStart(2,'0')===period?' style="fill:var(--ink);font-weight:600"':'')+'>'+MES3[i]+'</text>';});
+    s+='</svg>';$('#chart').innerHTML=s;
+    $('#chartLegend').innerHTML='<span><i style="background:var(--c1)"></i>Neto pagado a trabajadores</span><span><i style="background:var(--c2)"></i>Costo total para la empresa</span>';
+  }
+  // composición
+  if(!rows.length){$('#mix').innerHTML='<div class="empty">No hay liquidaciones en '+esc(periodLabel(period))+'.</div>';}
+  else{
+    const parts=[['Salarios, extras y comisiones',sum('salarial')],['Auxilio de transporte y bonos no salariales',sum('aux')+sum('bonoN')],['Aportes del empleador',sum('aportes')],['Provisiones de prestaciones',sum('provis')]];
+    const tot=parts.reduce((a,x)=>a+x[1],0)||1;
+    $('#mix').innerHTML='<div class="stack" role="img" aria-label="Composición del costo">'+parts.map((x,i)=>'<div style="width:'+(x[1]/tot*100)+'%;background:'+MIXC[i]+'" title="'+esc(x[0])+'"></div>').join('')+'</div>'+
+      '<div class="lines">'+parts.map((x,i)=>'<div class="ln"><span><i style="display:inline-block;width:11px;height:11px;border-radius:2px;background:'+MIXC[i]+';margin-right:8px"></i>'+esc(x[0])+'<em>'+dec(x[1]/tot*100,1)+'% del costo</em></span><span class="num">'+cop(x[1])+'</span></div>').join('')+'</div>';
+  }
+  // tabla
+  if(!rows.length){$('#monthTable').innerHTML='';}
+  else{
+    $('#monthTable').innerHTML='<table><thead><tr><th>Trabajador</th><th class="r">Devengado</th><th class="r">Deducciones</th><th class="r">Neto</th><th class="r">Costo empresa</th></tr></thead><tbody>'+
+      rows.sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(x=>'<tr><td>'+esc(x.nombre)+'<br><small class="src">'+esc(x.documento)+'</small></td><td class="r">'+cop(x.res.totalDev)+'</td><td class="r">'+cop(x.res.totalDed)+'</td><td class="r"><b>'+cop(x.res.neto)+'</b></td><td class="r">'+cop(x.res.costo)+'</td></tr>').join('')+
+      '</tbody><tfoot><tr><td>Total</td><td class="r">'+cop(sum('totalDev'))+'</td><td class="r">'+cop(sum('totalDed'))+'</td><td class="r">'+cop(sum('neto'))+'</td><td class="r">'+cop(sum('costo'))+'</td></tr></tfoot></table>';
+  }
+  $('#btnSummary').disabled=!rows.length;
+}
+
+/* ---------- historial ---------- */
+let delArm=null;
+function renderHist(){
+  const q=($('#h-search').value||'').toLowerCase().trim();
+  const rows=state.pagos.filter(x=>!q||(x.nombre||'').toLowerCase().includes(q)||(x.documento||'').toLowerCase().includes(q)).sort((a,b)=>b.period.localeCompare(a.period)||a.nombre.localeCompare(b.nombre));
+  if(!state.pagos.length){$('#histTable').innerHTML='<div class="empty">Aquí aparecerán las liquidaciones que guardes, ordenadas por mes.<button class="btn pri" type="button" data-go="liquidar">Liquidar un trabajador</button></div>';return;}
+  if(!rows.length){$('#histTable').innerHTML='<div class="empty">Ninguna liquidación coincide con la búsqueda.</div>';return;}
+  $('#histTable').innerHTML='<table><thead><tr><th>Mes</th><th>Trabajador</th><th class="r">Neto</th><th class="r">Costo empresa</th><th></th></tr></thead><tbody>'+
+    rows.map(x=>'<tr><td>'+esc(periodLabel(x.period))+'</td><td>'+esc(x.nombre)+'<br><small class="src">'+esc(x.documento)+(x.cargo?' · '+esc(x.cargo):'')+'</small></td><td class="r"><b>'+cop(x.res.neto)+'</b></td><td class="r">'+cop(x.res.costo)+'</td>'+
+    '<td><div class="row" style="flex-wrap:nowrap;justify-content:flex-end"><button class="btn sm" data-act="pdf" data-id="'+esc(x.id)+'" type="button">PDF</button><button class="btn sm" data-act="edit" data-id="'+esc(x.id)+'" type="button">Editar</button><button class="btn sm danger" data-act="del" data-id="'+esc(x.id)+'" type="button">'+(delArm===x.id?'Confirmar':'Eliminar')+'</button></div></td></tr>').join('')+'</tbody></table>';
+}
+async function onHistClick(e){
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.go){go(b.dataset.go);return;}
+  const x=state.pagos.find(z=>z.id===b.dataset.id);if(!x)return;
+  if(b.dataset.act==='pdf')downloadSlip(x);
+  else if(b.dataset.act==='edit'){setForm(x.entrada);isExample=false;$('#exampleNote').hidden=true;go('liquidar');}
+  else if(b.dataset.act==='del'){
+    if(delArm!==x.id){delArm=x.id;renderHist();setTimeout(()=>{if(delArm===x.id){delArm=null;renderHist();}},4000);return;}
+    delArm=null;
+    try{await state.db.doc('pagos/'+x.id).delete();toast('Liquidación eliminada.');}catch(err){toast('No se pudo eliminar.',true);renderHist();}
+  }
+}
+
+/* ---------- parámetros ---------- */
+function fillParams(){
+  const p=P();
+  $('#p-empresa').value=p.empresa||'';$('#p-nit').value=p.nit||'';
+  setMoney('p-smmlv',p.smmlv);setMoney('p-aux',p.aux);setMoney('p-uvt',p.uvt);
+  $('#p-horas').value=p.horasMes;$('#p-dom').value=Math.round(p.domFest*100);$('#p-domfull').checked=!!p.domFull;$('#p-exo').checked=!!p.exonera;
+}
+function updateBadge(){const p=P();$('#badge').innerHTML='SMMLV <b>'+cop(p.smmlv)+'</b> · Auxilio <b>'+cop(p.aux)+'</b> · UVT <b>'+cop(p.uvt)+'</b>';}
+async function saveParams(reset){
+  const o=reset?{}:{empresa:$('#p-empresa').value.trim(),nit:$('#p-nit').value.trim(),
+    smmlv:Number($('#p-smmlv').value.replace(/[^\d]/g,''))||DEFAULTS.smmlv,aux:Number($('#p-aux').value.replace(/[^\d]/g,''))||DEFAULTS.aux,uvt:Number($('#p-uvt').value.replace(/[^\d]/g,''))||DEFAULTS.uvt,
+    horasMes:clamp(parseInt($('#p-horas').value,10)||DEFAULTS.horasMes,100,260),domFest:clamp((parseFloat($('#p-dom').value)||0)/100,0,2),domFull:$('#p-domfull').checked,exonera:$('#p-exo').checked};
+  if(reset){o.empresa=$('#p-empresa').value.trim();o.nit=$('#p-nit').value.trim();}
+  if(!state.db){state.params=o;fillParams();updateBadge();buildHours();refresh();toast('Parámetros aplicados en esta sesión (sin almacenamiento).');return;}
+  try{await state.db.doc('config/parametros').set(o);toast(reset?'Valores 2026 restaurados.':'Parámetros guardados.');}
+  catch(e){toast('No se pudieron guardar los parámetros.',true);}
+}
+
+/* ---------- navegación ---------- */
+const TABS=['liquidar','contrato','dias','panel','historial','parametros'];
+function go(t){if(!TABS.includes(t))t='liquidar';if(location.hash!=='#'+t)location.hash=t;else show(t);}
+function show(t){
+  if(!TABS.includes(t))t='liquidar';
+  TABS.forEach(x=>{$('#v-'+x).hidden=x!==t;});
+  $$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));
+  if(t==='panel')renderPanel();if(t==='historial')renderHist();if(t==='contrato')renderContratos();
+}
+function rerenderAll(){
+  updateBadge();buildHours();
+  const sel=$('#f-load'),cur=sel.value;
+  const latest={};state.pagos.forEach(x=>{if(!latest[x.documento]||x.savedAt>latest[x.documento].savedAt)latest[x.documento]=x;});
+  const list=Object.values(latest).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  $('#loadWrap').hidden=!list.length;
+  sel.innerHTML='<option value="">Elegir…</option>'+list.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nombre)+' · '+esc(x.documento)+'</option>').join('');
+  if(list.some(x=>x.id===cur))sel.value=cur;
+  refresh();fillCLoad();refreshC();refreshD();
+  const t=(location.hash||'#liquidar').slice(1);
+  if(t==='panel')renderPanel();if(t==='historial')renderHist();if(t==='contrato')renderContratos();
+}
+
+/* ---------- liquidación de contrato ---------- */
+const TIPOS={indefinido:'Término indefinido',fijo:'Término fijo',obra:'Obra o labor'};
+const MOTIVOS={renuncia:'Renuncia voluntaria',mutuo:'Mutuo acuerdo',vencimiento:'Vencimiento del plazo pactado',obra:'Terminación de la obra o labor',justa:'Despido con justa causa',sinjusta:'Despido sin justa causa'};
+const cState={contratos:[]};
+let cExample=true,cDelArm=null;
+//<calc-start>
+const pd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');if(!m)return null;const o={y:+m[1],m:+m[2],d:+m[3]};const t=new Date(o.y,o.m-1,o.d);if(t.getFullYear()!==o.y||t.getMonth()!==o.m-1||t.getDate()!==o.d)return null;return o;};
+const dkey=o=>o.y*10000+o.m*100+o.d;
+const eom=(y,m)=>new Date(y,m,0).getDate();
+const n30=o=>{let d=Math.min(o.d,30);if(o.m===2&&o.d===eom(o.y,2))d=30;return {y:o.y,m:o.m,d:d};};
+const d360=(a,b)=>{if(!a||!b)return 0;a=n30(a);b=n30(b);return Math.max(0,(b.y-a.y)*360+(b.m-a.m)*30+(b.d-a.d)+1);};
+const nextDay=o=>{const t=new Date(o.y,o.m-1,o.d+1);return {y:t.getFullYear(),m:t.getMonth()+1,d:t.getDate()};};
+const maxD=(a,b)=>dkey(a)>=dkey(b)?a:b;
+const fmtD=o=>o?o.d+' de '+MESES[o.m-1]+' de '+o.y:'';
+const span=n=>{const y=Math.floor(n/360),m=Math.floor((n%360)/30),d=n%30;return [y&&y+(y===1?' año':' años'),m&&m+(m===1?' mes':' meses'),d&&d+(d===1?' día':' días')].filter(Boolean).join(', ')||'0 días';};
+
+function calcContrato(i,p){
+  const r=Math.round,c100=x=>Math.ceil(Math.round(x)/100)*100;
+  const ing=pd(i.ingreso),ret=pd(i.retiro),warns=[];
+  const valid=!!(ing&&ret&&dkey(ret)>=dkey(ing));
+  if(!ing||!ret)warns.push('Escribe las fechas de ingreso y de retiro.');
+  else if(!valid)warns.push('La fecha de retiro es anterior a la de ingreso.');
+  const integral=!!i.integral;
+  const sal=i.salario||0,comis=i.comis||0,extras=i.extras||0;
+  const salarial=sal+comis+extras;
+  const aux=(!integral&&i.aux&&salarial>0&&salarial<=2*p.smmlv)?p.aux:0;
+  const baseCes=integral?0:salarial+aux,baseVac=sal+comis,baseInd=salarial;
+  let diasServ=0,autoDias=0,diasPend=0,diasCes=0,diasPrima=0,vacGan=0,vacPend=0,ces=0,intCes=0,prima=0,vac=0,indem=0,diasInd=0;
+  if(valid){
+    diasServ=d360(ing,ret);
+    autoDias=d360(maxD(ing,{y:ret.y,m:ret.m,d:1}),ret);
+    diasPend=i.diasPend==null?autoDias:clamp(i.diasPend,0,30);
+    if(!integral){
+      let cs=maxD(ing,{y:ret.y,m:1,d:1});
+      const cd=pd(i.cesDesde);
+      if(cd){const x=maxD(ing,cd);if(dkey(x)<=dkey(ret))cs=x;}
+      let cesF=0,intF=0;
+      for(let y=cs.y;y<=ret.y;y++){
+        const a=y===cs.y?cs:{y:y,m:1,d:1},b=y===ret.y?ret:{y:y,m:12,d:30};
+        const dd=d360(a,b);if(dd<=0)continue;
+        const c=baseCes*dd/360;cesF+=c;intF+=c*dd*0.12/360;diasCes+=dd;
+      }
+      ces=r(cesF);intCes=r(intF);
+      const ps=maxD(ing,{y:ret.y,m:ret.m<=6?1:7,d:1});
+      diasPrima=d360(ps,ret);prima=r(baseCes*diasPrima/360);
+    }
+    vacGan=diasServ*15/360;
+    vacPend=Math.max(0,vacGan-(i.vacTomados||0));
+    vac=r(baseVac/30*vacPend);
+    if(i.motivo==='sinjusta'){
+      if(i.tipo==='indefinido'){
+        const hi=salarial>=10*p.smmlv;
+        diasInd=(hi?20:30)+(hi?15:20)*Math.max(0,diasServ/360-1);
+      }else{
+        const fin=pd(i.fin);
+        if(!fin)warns.push('Escribe la fecha pactada de terminación para calcular la indemnización.');
+        else{
+          const rem=dkey(fin)>dkey(ret)?d360(nextDay(ret),fin):0;
+          diasInd=i.tipo==='obra'?Math.max(15,rem):rem;
+          if(!rem&&i.tipo==='fijo')warns.push('La fecha pactada de terminación ya pasó; no queda tiempo por indemnizar.');
+        }
+      }
+      indem=r(baseInd/30*diasInd);
+    }
+  }
+  const salPend=r(sal/30*diasPend),auxPend=aux?r(aux/30*diasPend):0;
+  const otrosSal=i.otrosSal||0,otrosNoSal=i.otrosNoSal||0;
+  const totalDev=salPend+auxPend+otrosSal+ces+intCes+prima+vac+indem+otrosNoSal;
+  const baseSS=salPend+otrosSal;
+  const ibcB=integral?r(baseSS*0.7):baseSS;
+  const ibc=baseSS>0?Math.min(Math.max(ibcB,r(p.smmlv/30*diasPend)),25*p.smmlv):0;
+  const mens=diasPend>0?ibc*30/diasPend:ibc;
+  const fspR=ibc?fspRate(mens/p.smmlv):0;
+  const salud=c100(ibc*.04),pension=c100(ibc*.04),fsp=fspR?c100(ibc*fspR):0;
+  const prest=i.prest||0,retf=i.retencion||0,antic=i.antic||0,otrosD=i.otrosD||0;
+  const totalDed=salud+pension+fsp+prest+retf+antic+otrosD;
+  const neto=totalDev-totalDed;
+  if(!integral&&sal>0&&sal<p.smmlv)warns.push('El salario es inferior al mínimo legal ('+cop(p.smmlv)+').');
+  if(integral&&sal>0&&sal<13*p.smmlv)warns.push('El salario integral debe ser de al menos 13 SMMLV ('+cop(13*p.smmlv)+').');
+  if(i.motivo==='vencimiento'&&i.tipo!=='fijo')warns.push('El vencimiento del plazo aplica a contratos a término fijo.');
+  if(i.motivo==='obra'&&i.tipo!=='obra')warns.push('La terminación de la obra aplica a contratos por obra o labor.');
+  if(valid&&vacGan<(i.vacTomados||0))warns.push('Los días de vacaciones disfrutados superan los causados; el exceso no se descuenta.');
+  if(neto<0)warns.push('Los descuentos superan lo devengado. Revisa los valores ingresados.');
+  return {valid:valid,integral:integral,diasServ:diasServ,autoDias:autoDias,diasPend:diasPend,diasCes:diasCes,diasPrima:diasPrima,vacGan:vacGan,vacPend:vacPend,diasInd:diasInd,
+    baseCes:baseCes,baseVac:baseVac,baseInd:baseInd,aux:aux,salPend:salPend,auxPend:auxPend,otrosSal:otrosSal,otrosNoSal:otrosNoSal,
+    ces:ces,intCes:intCes,prima:prima,vac:vac,indem:indem,totalDev:totalDev,ibc:ibc,fspR:fspR,salud:salud,pension:pension,fsp:fsp,
+    prest:prest,retencion:retf,antic:antic,otrosD:otrosD,totalDed:totalDed,neto:neto,warns:warns};
+}
+//<calc-end>
+
+const cMoney=['c-salario','c-comis','c-extras','c-otrossal','c-otrosnosal','c-antic','c-prest','c-ret','c-otrosd'];
+const CEJEMPLO={nombre:'',documento:'',cargo:'',ingreso:'2023-05-02',retiro:'2026-12-15',tipo:'indefinido',motivo:'sinjusta',fin:'',
+  salario:3000000,integral:false,comis:0,extras:150000,aux:true,diasPend:null,cesDesde:'',vacTomados:15,otrosSal:0,otrosNoSal:0,antic:0,prest:0,retencion:0,otrosD:0};
+function readContrato(){
+  const dp=$('#c-dias').value.trim();
+  return {nombre:$('#c-nombre').value.trim(),documento:$('#c-doc').value.trim(),cargo:$('#c-cargo').value.trim(),
+    ingreso:$('#c-ingreso').value,retiro:$('#c-retiro').value,tipo:$('#c-tipo').value,motivo:$('#c-motivo').value,fin:$('#c-fin').value,
+    salario:mv('c-salario'),integral:$('#c-integral').checked,comis:mv('c-comis'),extras:mv('c-extras'),aux:$('#c-aux').checked,
+    diasPend:dp===''?null:clamp(Math.round(nv('c-dias')),0,30),cesDesde:$('#c-cesdesde').value,vacTomados:nv('c-vactom'),
+    otrosSal:mv('c-otrossal'),otrosNoSal:mv('c-otrosnosal'),antic:mv('c-antic'),prest:mv('c-prest'),retencion:mv('c-ret'),otrosD:mv('c-otrosd')};
+}
+function setContrato(o){
+  $('#c-nombre').value=o.nombre||'';$('#c-doc').value=o.documento||'';$('#c-cargo').value=o.cargo||'';
+  $('#c-ingreso').value=o.ingreso||'';$('#c-retiro').value=o.retiro||'';
+  $('#c-tipo').value=o.tipo||'indefinido';$('#c-motivo').value=o.motivo||'renuncia';$('#c-fin').value=o.fin||'';
+  setMoney('c-salario',o.salario);setMoney('c-comis',o.comis);setMoney('c-extras',o.extras);
+  $('#c-integral').checked=!!o.integral;$('#c-aux').checked=o.aux!==false;
+  $('#c-dias').value=o.diasPend==null?'':o.diasPend;$('#c-cesdesde').value=o.cesDesde||'';$('#c-vactom').value=o.vacTomados?o.vacTomados:'';
+  setMoney('c-otrossal',o.otrosSal);setMoney('c-otrosnosal',o.otrosNoSal);setMoney('c-antic',o.antic);setMoney('c-prest',o.prest);setMoney('c-ret',o.retencion);setMoney('c-otrosd',o.otrosD);
+  refreshC();
+}
+const docIdC=inp=>(inp.documento||'').replace(/[^A-Za-z0-9]/g,'')+'_'+(inp.retiro||'');
+function refreshC(){
+  const p=P(),inp=readContrato(),R=calcContrato(inp,p);
+  $('#c-finwrap').hidden=inp.tipo==='indefinido';
+  $('#c-finhint').textContent=inp.tipo==='obra'?'Fecha estimada de terminación de la obra. La indemnización es de 15 días como mínimo.':'Se paga el salario que falte hasta esta fecha.';
+  $('#c-diashint').textContent=R.valid?'Vacío: automático, '+R.autoDias+' día'+(R.autoDias===1?'':'s')+' (del mes de retiro hasta la fecha de retiro).':'Vacío: se toman los días del mes de retiro hasta la fecha de retiro.';
+  $('#c-aux').disabled=inp.integral;
+  renderContratoSlip(inp,R);
+}
+function renderContratoSlip(inp,R){
+  const dev=[{a:'Salario pendiente',d:R.diasPend+' día'+(R.diasPend===1?'':'s'),v:cop(R.salPend)}];
+  if(R.auxPend)dev.push({a:'Auxilio de transporte pendiente',v:cop(R.auxPend)});
+  if(R.otrosSal)dev.push({a:'Otros pagos salariales',v:cop(R.otrosSal)});
+  if(!R.integral){
+    dev.push({a:'Cesantías',d:'Base '+cop(R.baseCes)+' · '+R.diasCes+' días',v:cop(R.ces)});
+    dev.push({a:'Intereses de cesantías',d:'12% anual proporcional',v:cop(R.intCes)});
+    dev.push({a:'Prima de servicios',d:'Base '+cop(R.baseCes)+' · '+R.diasPrima+' días',v:cop(R.prima)});
+  }
+  dev.push({a:'Vacaciones',d:dec(R.vacPend,2)+' días pendientes · base '+cop(R.baseVac),v:cop(R.vac)});
+  if(inp.motivo==='sinjusta')dev.push({a:'Indemnización por despido sin justa causa',d:dec(R.diasInd,1)+' días de salario',v:cop(R.indem)});
+  if(R.otrosNoSal)dev.push({a:'Otros pagos no salariales',v:cop(R.otrosNoSal)});
+  dev.push({a:'Total devengado',v:cop(R.totalDev),tot:1});
+  const ded=[];
+  if(R.salud)ded.push({a:'Salud (4%)',d:'IBC '+cop(R.ibc),v:cop(R.salud)});
+  if(R.pension)ded.push({a:'Pensión (4%)',v:cop(R.pension)});
+  if(R.fsp)ded.push({a:'Fondo de solidaridad pensional ('+pctS(R.fspR)+')',v:cop(R.fsp)});
+  if(R.retencion)ded.push({a:'Retención en la fuente',v:cop(R.retencion)});
+  if(R.antic)ded.push({a:'Cesantías o primas ya pagadas',v:cop(R.antic)});
+  if(R.prest)ded.push({a:'Préstamos y libranzas',v:cop(R.prest)});
+  if(R.otrosD)ded.push({a:'Otros descuentos',v:cop(R.otrosD)});
+  ded.push({a:'Total deducciones',v:cop(R.totalDed),tot:1});
+  const exists=cState.contratos.some(x=>x.id===docIdC(inp));
+  const ing=pd(inp.ingreso),ret=pd(inp.retiro);
+  $('#cSlip').innerHTML=
+    '<div class="who"><span>Liquidación de contrato</span><b>'+esc(inp.nombre||'Nombre del trabajador')+'</b><span>'+esc([inp.documento&&('C.C. '+inp.documento),inp.cargo].filter(Boolean).join(' · '))+'</span>'+
+    '<span>'+esc(TIPOS[inp.tipo]+' · '+MOTIVOS[inp.motivo])+'</span>'+
+    (R.valid?'<span>'+esc(fmtD(ing)+' al '+fmtD(ret))+'</span><span>Tiempo de servicio: '+esc(span(R.diasServ))+'</span>':'')+'</div>'+
+    R.warns.map(w=>'<div class="note">'+esc(w)+'</div>').join('')+
+    (R.integral?'<div class="note info">Salario integral: no genera cesantías, intereses ni prima.</div>':'')+
+    '<h3>Devengados</h3>'+lines(dev)+'<h3>Deducciones</h3>'+lines(ded)+
+    '<div class="neto"><span>Neto a pagar</span><span class="num">'+cop(R.neto)+'</span></div>'+
+    '<div class="row"><button class="btn pri" id="cBtnSave" type="button">'+(exists?'Actualizar liquidación':'Guardar liquidación')+'</button><button class="btn" id="cBtnPdf" type="button">Descargar liquidación (PDF)</button></div>'+
+    (exists?'<small class="src">Ya hay una liquidación guardada para este trabajador con esa fecha de retiro. Guardar la reemplaza.</small>':'');
+  $('#cBtnSave').onclick=saveContrato;
+  $('#cBtnPdf').onclick=()=>downloadContratoPdf(buildContrato());
+}
+function buildContrato(){
+  const p=P(),inp=readContrato(),R=calcContrato(inp,p);
+  return {id:docIdC(inp),nombre:inp.nombre,documento:inp.documento,cargo:inp.cargo,ingreso:inp.ingreso,retiro:inp.retiro,tipo:inp.tipo,motivo:inp.motivo,
+    entrada:inp,res:R,params:{smmlv:p.smmlv,aux:p.aux,uvt:p.uvt},savedAt:new Date().toISOString()};
+}
+async function saveContrato(){
+  const x=buildContrato();
+  if(!x.nombre){toast('Escribe el nombre del trabajador.',true);$('#c-nombre').focus();return;}
+  if(!x.documento.replace(/[^A-Za-z0-9]/g,'')){toast('Escribe el documento de identidad para guardar.',true);$('#c-doc').focus();return;}
+  if(!x.res.valid){toast('Revisa las fechas de ingreso y de retiro.',true);return;}
+  if(!x.entrada.salario){toast('Escribe el último salario mensual.',true);$('#c-salario').focus();return;}
+  if(!state.db){toast('El almacenamiento no está disponible en esta vista.',true);return;}
+  const {id,...data}=x;
+  const btn=$('#cBtnSave');if(btn)btn.disabled=true;
+  try{await state.db.doc('contratos/'+id).set(data);cExample=false;$('#cExampleNote').hidden=true;toast('Liquidación de contrato guardada.');}
+  catch(e){toast('No se pudo guardar'+(e&&e.code==='invalid_argument'?': tu cuenta no tiene permiso de escritura en esta página.':'. Intenta de nuevo.'),true);}
+  if(btn)btn.disabled=false;
+}
+function downloadContratoPdf(x){
+  const doc=newDoc();if(!doc)return;
+  const R=x.res,inp=x.entrada,p=Object.assign({},P(),x.params||{});
+  const L=15,Rr=195;let y=0;
+  const TEAL=[11,93,82],INK=[20,33,31],MUT=[88,105,102];
+  doc.setFillColor(...TEAL);doc.rect(0,0,210,30,'F');
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('LIQUIDACIÓN DE CONTRATO DE TRABAJO',L,13);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);
+  doc.text(P().empresa?(P().empresa+(P().nit?'  ·  NIT '+P().nit:'')):'Liquidación final de prestaciones',L,21);
+  doc.text('Retiro: '+fmtD(pd(inp.retiro)),Rr,13,{align:'right'});
+  y=40;
+  doc.setTextColor(...INK);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(String(x.nombre),L,y);
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...MUT);
+  y+=5.5;doc.text('Documento: '+x.documento+(x.cargo?'     Cargo: '+x.cargo:''),L,y);
+  y+=5;doc.text('Contrato: '+TIPOS[inp.tipo]+'     Motivo: '+MOTIVOS[inp.motivo],L,y);
+  y+=5;doc.text('Ingreso: '+fmtD(pd(inp.ingreso))+'     Retiro: '+fmtD(pd(inp.retiro)),L,y);
+  y+=5;doc.text('Tiempo de servicio: '+span(R.diasServ)+'     Salario mensual: '+copP(inp.salario)+(R.integral?' (integral)':''),L,y);
+  y+=9;
+  const sec=t=>{doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...TEAL);doc.text(t.toUpperCase(),L,y);y+=1.8;doc.setDrawColor(...TEAL);doc.setLineWidth(.4);doc.line(L,y,Rr,y);y+=5;};
+  const row=(a,b,c,bold)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(9.5);doc.setTextColor(...INK);doc.text(a,L,y);
+    if(b){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...MUT);doc.text(b,L+84,y);}
+    doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(9.5);doc.setTextColor(...INK);doc.text(c,Rr,y,{align:'right'});
+    if(bold){doc.setDrawColor(...INK);doc.setLineWidth(.25);doc.line(L,y-4.6,Rr,y-4.6);}
+    y+=5.6;};
+  sec('Devengados');
+  row('Salario pendiente',R.diasPend+' días',copP(R.salPend));
+  if(R.auxPend)row('Auxilio de transporte pendiente','',copP(R.auxPend));
+  if(R.otrosSal)row('Otros pagos salariales','',copP(R.otrosSal));
+  if(!R.integral){
+    row('Cesantías','Base '+copP(R.baseCes)+' · '+R.diasCes+' días',copP(R.ces));
+    row('Intereses de cesantías','12% anual proporcional',copP(R.intCes));
+    row('Prima de servicios','Base '+copP(R.baseCes)+' · '+R.diasPrima+' días',copP(R.prima));
+  }
+  row('Vacaciones',dec(R.vacPend,2)+' días · base '+copP(R.baseVac),copP(R.vac));
+  if(inp.motivo==='sinjusta')row('Indemnización por despido sin justa causa',dec(R.diasInd,1)+' días de salario',copP(R.indem));
+  if(R.otrosNoSal)row('Otros pagos no salariales','',copP(R.otrosNoSal));
+  row('Total devengado','',copP(R.totalDev),true);
+  y+=4;sec('Deducciones');
+  if(R.salud)row('Salud (4%)','IBC '+copP(R.ibc),copP(R.salud));
+  if(R.pension)row('Pensión (4%)','',copP(R.pension));
+  if(R.fsp)row('Fondo de solidaridad pensional ('+pctS(R.fspR)+')','',copP(R.fsp));
+  if(R.retencion)row('Retención en la fuente','',copP(R.retencion));
+  if(R.antic)row('Cesantías o primas ya pagadas','',copP(R.antic));
+  if(R.prest)row('Préstamos y libranzas','',copP(R.prest));
+  if(R.otrosD)row('Otros descuentos','',copP(R.otrosD));
+  row('Total deducciones','',copP(R.totalDed),true);
+  y+=3;
+  doc.setFillColor(...TEAL);doc.roundedRect(L,y,Rr-L,15,2,2,'F');
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('NETO A PAGAR',L+5,y+9.2);
+  doc.setFontSize(15);doc.text(copP(R.neto),Rr-5,y+9.8,{align:'right'});
+  y+=22;
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...MUT);
+  const nota='Cálculo con mes comercial de 30 días (360 días al año). Las cesantías y la prima usan como base el salario más promedios variables'+(R.aux?' y el auxilio de transporte':'')+'; las vacaciones, el salario más comisiones. La indemnización se calcula con el salario sin auxilio de transporte.';
+  doc.text(doc.splitTextToSize(nota,Rr-L),L,y);
+  y=Math.max(y+16,252);
+  doc.setDrawColor(...INK);doc.setLineWidth(.3);doc.line(L,y,L+75,y);doc.line(Rr-75,y,Rr,y);
+  doc.setFontSize(8.5);doc.text('Firma del empleador',L,y+4.5);doc.text('Firma del trabajador · Recibí conforme',Rr-75,y+4.5);
+  doc.setFontSize(7.5);
+  doc.text('Parámetros: SMMLV '+copP(p.smmlv)+' · Auxilio de transporte '+copP(p.aux)+'.',L,285);
+  savePdf(doc.output('arraybuffer'),'liquidacion-contrato-'+(x.documento||'trabajador').replace(/[^A-Za-z0-9]/g,'')+'-'+(x.retiro||'')+'.pdf');
+}
+function renderContratos(){
+  const el=$('#cList');
+  const rows=cState.contratos.slice().sort((a,b)=>(b.retiro||'').localeCompare(a.retiro||'')||(a.nombre||'').localeCompare(b.nombre||''));
+  if(!rows.length){el.innerHTML='<div class="empty">Las liquidaciones de contrato que guardes aparecerán aquí, con su PDF.</div>';return;}
+  el.innerHTML='<table><thead><tr><th>Retiro</th><th>Trabajador</th><th>Motivo</th><th class="r">Neto</th><th></th></tr></thead><tbody>'+
+    rows.map(x=>'<tr><td>'+esc(fmtD(pd(x.retiro)))+'</td><td>'+esc(x.nombre)+'<br><small class="src">'+esc(x.documento)+(x.cargo?' · '+esc(x.cargo):'')+'</small></td><td>'+esc(MOTIVOS[x.motivo]||'')+'</td><td class="r"><b>'+cop(x.res.neto)+'</b></td>'+
+    '<td><div class="row" style="flex-wrap:nowrap;justify-content:flex-end"><button class="btn sm" data-cact="pdf" data-cid="'+esc(x.id)+'" type="button">PDF</button><button class="btn sm" data-cact="edit" data-cid="'+esc(x.id)+'" type="button">Editar</button><button class="btn sm danger" data-cact="del" data-cid="'+esc(x.id)+'" type="button">'+(cDelArm===x.id?'Confirmar':'Eliminar')+'</button></div></td></tr>').join('')+'</tbody></table>';
+}
+async function onContratoClick(e){
+  const b=e.target.closest('button');if(!b||!b.dataset.cid)return;
+  const x=cState.contratos.find(z=>z.id===b.dataset.cid);if(!x)return;
+  if(b.dataset.cact==='pdf')downloadContratoPdf(x);
+  else if(b.dataset.cact==='edit'){setContrato(x.entrada);cExample=false;$('#cExampleNote').hidden=true;window.scrollTo(0,0);}
+  else if(b.dataset.cact==='del'){
+    if(cDelArm!==x.id){cDelArm=x.id;renderContratos();setTimeout(()=>{if(cDelArm===x.id){cDelArm=null;renderContratos();}},4000);return;}
+    cDelArm=null;
+    try{await state.db.doc('contratos/'+x.id).delete();toast('Liquidación de contrato eliminada.');}catch(err){toast('No se pudo eliminar.',true);renderContratos();}
+  }
+}
+function fillCLoad(){
+  const latest={};state.pagos.forEach(x=>{if(!latest[x.documento]||x.savedAt>latest[x.documento].savedAt)latest[x.documento]=x;});
+  const list=Object.values(latest).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  const sel=$('#c-load'),cur=sel.value;
+  $('#cLoadWrap').hidden=!list.length;
+  sel.innerHTML='<option value="">Elegir…</option>'+list.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nombre)+' · '+esc(x.documento)+'</option>').join('');
+  if(list.some(x=>x.id===cur))sel.value=cur;
+}
+function initContrato(){
+  setContrato(Object.assign({},CEJEMPLO));
+  cMoney.forEach(id=>{const el=$('#'+id);el.addEventListener('blur',()=>{const v=Number(el.value.replace(/[^\d]/g,''))||0;el.value=v?nf(v):'';});});
+  $$('#v-contrato .grid input, #v-contrato .grid select, #v-contrato .chk input').forEach(el=>{el.addEventListener('input',refreshC);el.addEventListener('change',refreshC);});
+  $('#c-load').addEventListener('change',e=>{
+    const x=state.pagos.find(z=>z.id===e.target.value);if(!x)return;
+    $('#c-nombre').value=x.nombre||'';$('#c-doc').value=x.documento||'';$('#c-cargo').value=x.cargo||'';
+    setMoney('c-salario',x.entrada.salario);$('#c-integral').checked=!!x.entrada.integral;
+    cExample=false;$('#cExampleNote').hidden=true;refreshC();
+  });
+  $('#cClear').onclick=()=>{setContrato({tipo:'indefinido',motivo:'renuncia',aux:true});cExample=false;$('#cExampleNote').hidden=true;$('#c-nombre').focus();};
+  $('#cList').addEventListener('click',onContratoClick);
+}
+
+/* ---------- liquidación por días ---------- */
+const dMoney=['d-salario','d-comis','d-extras','d-rnoc','d-rdom','d-aux'];
+const DEJEMPLO={nombre:'',documento:'',dias:120,salario:3000000,comis:0,extras:150000,rnoc:80000,rdom:0,aux:249095};
+//<dcalc-start>
+function calcDias(i){
+  const r=Math.round;
+  const total=i.salario+i.comis+i.extras+i.rnoc+i.rdom+i.aux;
+  const baseVac=total-i.extras-i.rdom-i.aux;
+  const cesRaw=i.dias*total/360;
+  const prima=r(i.dias*total/360),ces=r(cesRaw),intCes=r(cesRaw*i.dias*0.12/360),vac=r(baseVac*i.dias/720);
+  return {total:total,baseVac:baseVac,prima:prima,ces:ces,intCes:intCes,vac:vac,totalPrest:prima+ces+intCes+vac};
+}
+//<dcalc-end>
+function readDias(){
+  return {nombre:$('#d-nombre').value.trim(),documento:$('#d-doc').value.trim(),dias:Math.max(0,Math.round(nv('d-dias'))),
+    salario:mv('d-salario'),comis:mv('d-comis'),extras:mv('d-extras'),rnoc:mv('d-rnoc'),rdom:mv('d-rdom'),aux:mv('d-aux')};
+}
+function setDias(o){
+  $('#d-nombre').value=o.nombre||'';$('#d-doc').value=o.documento||'';$('#d-dias').value=o.dias||'';
+  setMoney('d-salario',o.salario);setMoney('d-comis',o.comis);setMoney('d-extras',o.extras);setMoney('d-rnoc',o.rnoc);setMoney('d-rdom',o.rdom);setMoney('d-aux',o.aux);
+  refreshD();
+}
+function refreshD(){
+  const inp=readDias(),R=calcDias(inp);
+  $('#d-auxhint').textContent='Auxilio legal 2026: '+cop(P().aux)+' al mes';
+  const base=[{a:'Salario',v:cop(inp.salario)}];
+  [['comis','Comisiones'],['extras','Horas extras'],['rnoc','Recargos nocturnos'],['rdom','Recargos domingos y festivos'],['aux','Auxilio de transporte']].forEach(([k,n])=>{if(inp[k])base.push({a:n,v:cop(inp[k])});});
+  base.push({a:'Total',v:cop(R.total),tot:1});
+  const pre=[
+    {a:'Prima de servicios',d:inp.dias+' días × '+cop(R.total)+' ÷ 360',v:cop(R.prima)},
+    {a:'Auxilio de cesantías',d:inp.dias+' días × '+cop(R.total)+' ÷ 360',v:cop(R.ces)},
+    {a:'Intereses sobre las cesantías',d:'12% anual sobre '+cop(R.ces),v:cop(R.intCes)},
+    {a:'Vacaciones',d:'Base '+cop(R.baseVac)+' (sin extras, recargos dominicales ni auxilio) × '+inp.dias+' ÷ 720',v:cop(R.vac)}];
+  $('#dSlip').innerHTML=
+    '<div class="who"><span>Liquidación por días</span><b>'+esc(inp.nombre||'Nombre del trabajador')+'</b><span>'+esc([inp.documento&&('C.C. '+inp.documento),inp.dias+' día'+(inp.dias===1?'':'s')+' trabajados'].filter(Boolean).join(' · '))+'</span></div>'+
+    '<h3>Base de liquidación</h3>'+lines(base)+'<h3>Prestaciones sociales a pagar</h3>'+lines(pre)+
+    '<div class="neto"><span>Total prestaciones</span><span class="num">'+cop(R.totalPrest)+'</span></div>'+
+    '<div class="row"><button class="btn pri" id="dBtnPdf" type="button">Descargar liquidación (PDF)</button></div>';
+  $('#dBtnPdf').onclick=()=>downloadDiasPdf(inp,R);
+}
+function downloadDiasPdf(inp,R){
+  const doc=newDoc();if(!doc)return;
+  const L=15,Rr=195;let y=0;
+  const TEAL=[11,93,82],INK=[20,33,31],MUT=[88,105,102];
+  doc.setFillColor(...TEAL);doc.rect(0,0,210,30,'F');
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('LIQUIDACIÓN DE PRESTACIONES SOCIALES',L,13);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);
+  doc.text(P().empresa?(P().empresa+(P().nit?'  ·  NIT '+P().nit:'')):'Liquidación por días trabajados',L,21);
+  doc.text(inp.dias+' días trabajados',Rr,13,{align:'right'});
+  y=40;
+  doc.setTextColor(...INK);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(inp.nombre||'Trabajador',L,y);
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...MUT);
+  if(inp.documento){y+=5.5;doc.text('Documento: '+inp.documento,L,y);}
+  y+=10;
+  const sec=t=>{doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...TEAL);doc.text(t.toUpperCase(),L,y);y+=1.8;doc.setDrawColor(...TEAL);doc.setLineWidth(.4);doc.line(L,y,Rr,y);y+=5;};
+  const row=(a,b,c,bold)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(9.5);doc.setTextColor(...INK);doc.text(a,L,y);
+    if(b){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...MUT);doc.text(b,L+70,y);}
+    doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(9.5);doc.setTextColor(...INK);doc.text(c,Rr,y,{align:'right'});
+    if(bold){doc.setDrawColor(...INK);doc.setLineWidth(.25);doc.line(L,y-4.6,Rr,y-4.6);}
+    y+=5.6;};
+  sec('Base de liquidación');
+  row('Salario','',copP(inp.salario));
+  if(inp.comis)row('Comisiones','',copP(inp.comis));
+  if(inp.extras)row('Horas extras','',copP(inp.extras));
+  if(inp.rnoc)row('Recargos nocturnos','',copP(inp.rnoc));
+  if(inp.rdom)row('Recargos domingos y festivos','',copP(inp.rdom));
+  if(inp.aux)row('Auxilio de transporte','',copP(inp.aux));
+  row('Total','',copP(R.total),true);
+  y+=4;sec('Prestaciones sociales a pagar');
+  row('Prima de servicios',inp.dias+' días x total / 360',copP(R.prima));
+  row('Auxilio de cesantías',inp.dias+' días x total / 360',copP(R.ces));
+  row('Intereses sobre las cesantías','Cesantías x días x 12% / 360',copP(R.intCes));
+  row('Vacaciones','Base '+copP(R.baseVac)+' x días / 720',copP(R.vac));
+  y+=3;
+  doc.setFillColor(...TEAL);doc.roundedRect(L,y,Rr-L,15,2,2,'F');
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('TOTAL PRESTACIONES',L+5,y+9.2);
+  doc.setFontSize(15);doc.text(copP(R.totalPrest),Rr-5,y+9.8,{align:'right'});
+  y+=24;
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...MUT);
+  doc.text(doc.splitTextToSize('Las vacaciones se calculan sin horas extras, recargos de domingos y festivos ni auxilio de transporte. Valores en pesos colombianos (COP).',Rr-L),L,y);
+  y=Math.max(y+30,200);
+  doc.setDrawColor(...INK);doc.setLineWidth(.3);doc.line(L,y,L+75,y);doc.line(Rr-75,y,Rr,y);
+  doc.setFontSize(8.5);doc.text('Firma del empleador',L,y+4.5);doc.text('Firma del trabajador · Recibí conforme',Rr-75,y+4.5);
+  savePdf(doc.output('arraybuffer'),'liquidacion-por-dias'+(inp.documento?'-'+inp.documento.replace(/[^A-Za-z0-9]/g,''):'')+'.pdf');
+}
+function initDias(){
+  setDias(Object.assign({},DEJEMPLO));
+  dMoney.forEach(id=>{const el=$('#'+id);el.addEventListener('blur',()=>{const v=Number(el.value.replace(/[^\d]/g,''))||0;el.value=v?nf(v):'';});});
+  $$('#v-dias input').forEach(el=>{el.addEventListener('input',refreshD);el.addEventListener('change',refreshD);});
+  $('#dClear').onclick=()=>{setDias({});$('#dExampleNote').hidden=true;$('#d-dias').focus();};
+}
+
+/* ---------- inicio ---------- */
+function init(){
+  $('#f-period').value=nowPeriod();$('#p-period').value=nowPeriod();
+  buildHours();setForm(Object.assign({period:nowPeriod()},EJEMPLO));fillParams();updateBadge();
+  moneyIds.concat(['p-smmlv','p-aux','p-uvt']).forEach(id=>{const el=$('#'+id);
+    el.addEventListener('blur',()=>{const v=Number(el.value.replace(/[^\d]/g,''))||0;el.value=v?nf(v):'';});
+    if(id.startsWith('f-'))el.addEventListener('input',refresh);});
+  ['f-nombre','f-doc','f-cargo','f-period','f-dias','f-arl','f-integral','f-dep'].forEach(id=>{$('#'+id).addEventListener('input',refresh);$('#'+id).addEventListener('change',refresh);});
+  $('#btnClear').onclick=()=>{setForm({period:$('#f-period').value||nowPeriod(),dias:30,arl:1,h:{}});$('#exampleNote').hidden=true;isExample=false;$('#f-nombre').focus();};
+  $('#f-load').addEventListener('change',e=>{const x=state.pagos.find(z=>z.id===e.target.value);if(!x)return;
+    const en=Object.assign({},x.entrada,{period:$('#f-period').value,dias:30,h:{},comis:0,bonoS:0,bonoN:0,prest:0,embargo:0,otrosd:0});setForm(en);$('#exampleNote').hidden=true;});
+  $$('nav.tabs button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.tab)));
+  window.addEventListener('hashchange',()=>show((location.hash||'#liquidar').slice(1)));
+  $('#p-period').addEventListener('input',renderPanel);
+  $('#btnSummary').onclick=()=>downloadSummary($('#p-period').value||nowPeriod());
+  $('#h-search').addEventListener('input',renderHist);
+  $('#histTable').addEventListener('click',onHistClick);
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go);});
+  $('#btnSaveParams').onclick=()=>saveParams(false);
+  $('#btnResetParams').onclick=()=>{if(!$('#btnResetParams').dataset.armed){$('#btnResetParams').dataset.armed='1';$('#btnResetParams').textContent='Confirmar restauración';setTimeout(()=>{delete $('#btnResetParams').dataset.armed;$('#btnResetParams').textContent='Restaurar valores 2026';},4000);return;}
+    delete $('#btnResetParams').dataset.armed;$('#btnResetParams').textContent='Restaurar valores 2026';saveParams(true);};
+  initContrato();
+  initDias();
+  show((location.hash||'#liquidar').slice(1));
+  connect();
+}
+async function use(n){try{if(window.claude&&window.claude.use)return await window.claude.use(n);}catch(e){}return null;}
+async function connect(){
+  const [db,user,dl]=await Promise.all([use('db'),use('user'),use('downloads')]);
+  state.db=db;state.user=user;state.downloads=dl;
+  if(!db){const n=$('#dbnote');n.hidden=false;n.textContent='El almacenamiento mensual no está disponible en esta vista. Puedes calcular y descargar, pero las liquidaciones no se guardan. Abre la página desde tu cuenta de Claude para guardarlas.';return;}
+  if(user&&user.canEdit&&user.canEdit()===false){const n=$('#dbnote');n.hidden=false;n.textContent='Tienes acceso de solo lectura: puedes consultar y descargar liquidaciones, pero no guardarlas.';}
+  let slow=setTimeout(()=>{const n=$('#dbnote');n.hidden=false;n.textContent='Aún no se puede conectar con el almacenamiento. Los datos guardados pueden tardar o estar desactualizados.';},10000);
+  const fail=e=>{clearTimeout(slow);const n=$('#dbnote');n.hidden=false;n.textContent='Se perdió la conexión con el almacenamiento'+(e&&e.code?' ('+e.code+')':'')+'. Recarga la página para reintentar.';};
+  db.collection('pagos').onSnapshot(snap=>{
+    state.pagos=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+    if(!snap.metadata.fromCache){clearTimeout(slow);$('#dbnote').hidden=true;}
+    if(state.pagos.length&&isExample&&!$('#f-nombre').value){/* mantener ejemplo hasta que el usuario lo cambie */}
+    rerenderAll();
+  },fail);
+  db.collection('contratos').onSnapshot(snap=>{
+    cState.contratos=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+    renderContratos();refreshC();
+  },fail);
+  db.doc('config/parametros').onSnapshot(s=>{
+    const prev=JSON.stringify(state.params);
+    state.params=s.exists?(s.data()||{}):{};
+    if(JSON.stringify(state.params)!==prev||!state.paramsLoaded){state.paramsLoaded=true;fillParams();rerenderAll();}
+  },fail);
+}
+init();
+})();
+</script>
+
+
+</body></html>
